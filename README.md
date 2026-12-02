@@ -1,19 +1,72 @@
-# React + Vite
+# Fetching Data Using useEffect - Mini Shop
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React application developed for Week 9 of the Advanced Frontend Web Development module. This project demonstrates data fetching in React using `useEffect`, custom hooks, Axios, and React Router.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Service Layer:** Organized API functions using Axios.
+- **Custom Hooks:** Reusable data-fetching hooks with `AbortController`.
+- **Parallel Fetching:** Loads categories and featured products simultaneously using `Promise.all`.
+- **URL State Management:** Syncs category and page filters with URL query parameters.
+- **Add Product:** Adds new products using the DummyJSON API.
+- **Delete Product:** Supports optimistic deletion with rollback on errors.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+- React (Vite)
+- React Router DOM
+- Tailwind CSS v4
+- Axios
+- DummyJSON API
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## Project Structure
 
-## Expanding the ESLint configuration
+```text
+src/
+├── api/
+├── components/
+├── hooks/
+├── pages/
+├── App.jsx
+└── main.jsx
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Getting Started
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/Neema2023/Fetching-data-using-useEffect.git
+```
+
+**2. Navigate to the project**
+
+```bash
+cd Fetching-data-using-useEffect
+```
+
+**3. Install dependencies**
+
+```bash
+npm install
+```
+
+**4. Start the development server**
+
+```bash
+npm run dev
+```
+
+Open your browser at:
+
+http://localhost:5173
+
+## Notes
+
+This project uses React's native `useEffect` for data fetching. DummyJSON simulates product creation and deletion, so changes are not permanently saved.
+
+Future improvements may include TanStack Query for caching, request deduplication, and background data refreshing.
+
+---
+
+**Developed by Neema Zaninka**
