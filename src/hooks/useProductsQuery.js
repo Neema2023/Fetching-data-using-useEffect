@@ -17,6 +17,8 @@ export function useProductsQuery({ category, limit, skip }) {
             return fetchProducts({ limit, skip, signal })
         },
         placeholderData: keepPreviousData,
+        staleTime: 60 * 1000, // 1 minute for lists
+        refetchOnWindowFocus: true,
     })
 }
 
@@ -25,6 +27,8 @@ export function useProductQuery(id) {
         queryKey: productKeys.detail(id),
         queryFn: ({ signal }) => fetchProduct(id, { signal }),
         enabled: !!id,
+        staleTime: 5 * 60 * 1000, // 5 minutes for details
+        refetchOnWindowFocus: false,
     })
 }
 
@@ -40,6 +44,7 @@ export function useInfiniteProductsQuery({ category, limit = 12 }) {
             const next = lastPage.skip + lastPage.limit
             return next < lastPage.total ? next : undefined
         },
+        staleTime: 2 * 60 * 1000, // 2 minutes for infinite lists
     })
 }
 
@@ -48,10 +53,12 @@ export function useCreateProductQuery() {
     return useMutation({
         mutationFn: createProduct,
         onSuccess: (newProduct) => {
+            // Direct cache update (instant UI)
             queryClient.setQueryData(productKeys.lists(), (oldData) => {
-                if (!oldData) return oldData
-                return {...oldData, products: [newProduct, ...oldData.products] }
-            })
+                    if (!oldData) return oldData
+                    return {...oldData, products: [newProduct, ...oldData.products] }
+                })
+                // Invalidate in background
             queryClient.invalidateQueries({ queryKey: productKeys.lists() })
         },
     })
