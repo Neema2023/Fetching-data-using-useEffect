@@ -6,12 +6,17 @@ import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
 
-// Create the client ONCE outside the component
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000, // data is fresh for 30 seconds
-      retry: 2,          // retry failed queries twice
+      // Data is "fresh" for 5 minutes — no refetch on mount or focus
+      staleTime: 5 * 60 * 1000,
+      // Keep unused data in cache for 30 minutes (garbage collection)
+      gcTime: 30 * 60 * 1000,
+      // Don't refetch when switching tabs
+      refetchOnWindowFocus: false,
+      // Retry failed requests twice with backoff
+      retry: 2,
     },
   },
 })
