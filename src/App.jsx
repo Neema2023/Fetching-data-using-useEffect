@@ -2,19 +2,19 @@ import { useState, useEffect } from "react"
 import { Link, Route, Routes, useParams } from "react-router-dom"
 import axios from "axios"
 import { ErrorBoundary } from "react-error-boundary"
-import { useProducts } from "./hooks/useProducts"
-import { useProduct } from "./hooks/useProduct"
+// Keep your old hooks for Home and Categories
 import { useFetchCategories } from "./hooks/useFetchCategories"
 import { useUrlParam } from "./hooks/useUrlState"
 import { useDelayedFlag } from "./hooks/useDelayedFlag"
-import { fetchCategories, fetchProducts, createProduct, deleteProduct } from "./api/product"
-import LoadingPage from "./pages/LoadingPage"
+// Add the new React Query hooks for Products
+import { useProductsQuery, useProductQuery, useCreateProductQuery } from "./hooks/useProductsQuery"
+import { fetchCategories, fetchProducts, deleteProduct } from "./api/product"
 import { ProductGridSkeleton, ProductDetailsSkeleton } from "./components/Skeletons"
 import { ErrorState, EmptyState } from "./components/States"
 import ReviewsWidget from "./components/ReviewsWidget"
 
 /* ============================================================
-   HOME PAGE — parallel loading + beautiful design
+   HOME PAGE (Unchanged from Day 2 — Keep your beautiful design!)
    ============================================================ */
 function HomePage() {
   const [state, setState] = useState({
@@ -51,7 +51,6 @@ function HomePage() {
     return () => controller.abort()
   }, [])
 
-  // Use the skeleton instead of the spinner for better UX
   if (state.status === "loading") {
     return (
       <div className="max-w-6xl mx-auto px-4 py-16">
@@ -64,36 +63,21 @@ function HomePage() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
-      {/* HERO */}
       <section className="bg-green-600 text-white">
         <div className="max-w-6xl mx-auto px-4 py-16 md:py-24 flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="md:w-3/5 text-center md:text-left">
-            <span className="inline-block bg-green-500 text-green-50 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">
-              Welcome to Mini Shop
-            </span>
-            <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-6">
-              Discover your next <br className="hidden md:block" /> favorite thing.
-            </h1>
-            <p className="text-lg text-green-100 mb-8 max-w-lg mx-auto md:mx-0">
-              Browse curated products across {state.categories.length} categories.
-              Fresh picks, honest prices, zero fuss.
-            </p>
+            <span className="inline-block bg-green-500 text-green-50 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">Welcome to Mini Shop</span>
+            <h1 className="text-4xl md:text-6xl font-extrabold leading-tight mb-6">Discover your next <br className="hidden md:block" /> favorite thing.</h1>
+            <p className="text-lg text-green-100 mb-8 max-w-lg mx-auto md:mx-0">Browse curated products across {state.categories.length} categories. Fresh picks, honest prices, zero fuss.</p>
             <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-              <Link to="/products" className="bg-white text-green-700 font-bold px-8 py-3 rounded-lg shadow-lg hover:bg-gray-100 transition duration-200">
-                Shop all products
-              </Link>
-              <Link to="/categories" className="bg-green-700 border border-green-500 text-white font-bold px-8 py-3 rounded-lg hover:bg-green-800 transition duration-200">
-                Browse categories
-              </Link>
+              <Link to="/products" className="bg-white text-green-700 font-bold px-8 py-3 rounded-lg shadow-lg hover:bg-gray-100 transition duration-200">Shop all products</Link>
+              <Link to="/categories" className="bg-green-700 border border-green-500 text-white font-bold px-8 py-3 rounded-lg hover:bg-green-800 transition duration-200">Browse categories</Link>
             </div>
           </div>
-          <div className="md:w-2/5 flex justify-center hidden md:flex">
-            <div className="text-[150px] leading-none drop-shadow-2xl">🛍️</div>
-          </div>
+          <div className="md:w-2/5 flex justify-center hidden md:flex"><div className="text-[150px] leading-none drop-shadow-2xl">🛍️</div></div>
         </div>
       </section>
 
-      {/* CATEGORIES BAR */}
       <section className="max-w-6xl mx-auto px-4 relative -mt-8 z-10">
         <div className="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-4">
@@ -102,15 +86,12 @@ function HomePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {state.categories.slice(0, 12).map((c) => (
-              <Link key={c} to={`/products?category=${encodeURIComponent(c)}`} className="bg-gray-50 text-gray-700 border border-gray-200 px-4 py-2 rounded-full text-sm font-medium hover:bg-green-50 hover:text-green-700 hover:border-green-200 transition duration-200">
-                {c}
-              </Link>
+              <Link key={c} to={`/products?category=${encodeURIComponent(c)}`} className="bg-gray-50 text-gray-700 border border-gray-200 px-4 py-2 rounded-full text-sm font-medium hover:bg-green-50 hover:text-green-700 hover:border-green-200 transition duration-200">{c}</Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
       <section className="max-w-6xl mx-auto px-4 py-16">
         <div className="flex items-end justify-between mb-8">
           <div>
@@ -124,14 +105,11 @@ function HomePage() {
           {state.products.map((p) => {
             const imageUrl = p.thumbnail || (p.images && p.images[0])
             const discounted = p.price * (1 - p.discountPercentage / 100)
-            
             return (
               <div key={p.id} className="bg-white rounded-2xl shadow-sm hover:shadow-xl border border-gray-100 transition-all duration-300 flex flex-col overflow-hidden group">
                 <div className="relative bg-gray-50 h-56 overflow-hidden flex items-center justify-center p-4">
                   <img src={imageUrl} alt={p.title} className="w-full h-full object-contain group-hover:scale-110 transition duration-300 ease-in-out" />
-                  {p.discountPercentage > 0 && (
-                    <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md shadow-sm">{Math.round(p.discountPercentage)}% OFF</span>
-                  )}
+                  {p.discountPercentage > 0 && <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md shadow-sm">{Math.round(p.discountPercentage)}% OFF</span>}
                 </div>
                 <div className="p-5 flex flex-col flex-1 border-t border-gray-50">
                   <p className="text-xs uppercase tracking-wider text-green-600 font-bold mb-2">{p.category}</p>
@@ -156,7 +134,7 @@ function HomePage() {
 }
 
 /* ============================================================
-   PRODUCTS PAGE — Skeletons, Empty States, Refreshing & Mutations
+   PRODUCTS PAGE — Now using React Query!
    ============================================================ */
 function PageProducts() {
   const [category] = useUrlParam("category", "")
@@ -164,31 +142,38 @@ function PageProducts() {
   const limit = 12
   const skip = (page - 1) * limit
 
-  const { status, data, error } = useProducts({ category: category || undefined, limit, skip })
-
-  const isFetching = status === "loading"
-  const showSpinner = useDelayedFlag(isFetching, 300)
+  // 1. React Query replaces the old useProducts hook here
+  const { data, isPending, isError, error, isFetching, refetch } = useProductsQuery({ category: category || undefined, limit, skip })
+  
+  // 2. React Query mutation for adding products
+  const createMutation = useCreateProductQuery()
 
   const [products, setProducts] = useState(null)
   const [form, setForm] = useState({ title: "", price: "" })
   const [saving, setSaving] = useState(false)
 
+  // Sync React Query data into local state so we can still optimistic-delete
   useEffect(() => {
     if (data) setProducts(data.products)
   }, [data])
 
-  async function handleAdd(e) {
+  function handleAdd(e) {
     e.preventDefault()
     setSaving(true)
-    try {
-      const created = await createProduct({ title: form.title, price: Number(form.price) })
-      setProducts(function (prev) { return [created].concat(prev || []) })
-      setForm({ title: "", price: "" })
-    } catch (err) {
-      alert(err.message)
-    } finally {
-      setSaving(false)
-    }
+    // React Query handles the API call
+    createMutation.mutate(
+      { title: form.title, price: Number(form.price) },
+      {
+        onSuccess: () => {
+          setForm({ title: "", price: "" })
+          setSaving(false)
+        },
+        onError: (err) => {
+          alert(err.message)
+          setSaving(false)
+        }
+      }
+    )
   }
 
   async function handleDelete(id) {
@@ -202,44 +187,28 @@ function PageProducts() {
     }
   }
 
-  // 1. Initial Loading Skeleton
-  if (status === "loading" && !products) {
-    return (
-      <div className="p-4 max-w-6xl mx-auto mt-8">
-        <ProductGridSkeleton />
-      </div>
-    )
-  }
-
-  // 2. Error State
-  if (status === "error") {
-    return (
-      <div className="p-4">
-        <ErrorState error={error} onRetry={() => window.location.reload()} />
-      </div>
-    )
-  }
+  // 3. React Query states: isPending means first load, isFetching means background refresh
+  if (isPending) return <div className="p-4 max-w-6xl mx-auto mt-8"><ProductGridSkeleton /></div>
+  if (isError) return <div className="p-4"><ErrorState error={error} onRetry={refetch} /></div>
 
   return (
     <div className="p-4 min-h-screen bg-gray-50 flex flex-col items-center">
-      {/* Accessibility Live Region */}
-      <p aria-live="polite" className="sr-only">
-        {isFetching ? "Refreshing products..." : `${products?.length || 0} products loaded.`}
-      </p>
-
-      {/* Refreshing Content Wrapper */}
+      {/* Refreshing content wrapper (kept from Day 2) */}
       <section className={`w-full max-w-6xl mt-8 transition-opacity duration-300 ${isFetching ? 'opacity-50' : 'opacity-100'}`} aria-busy={isFetching}>
         
-        {/* Add product form */}
+        {/* React Query Devtools will show you this query refreshing in the background! */}
+        {isFetching && <div className="fixed top-20 right-8 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg z-50 animate-pulse">Refreshing...</div>}
+
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
           <h2 className="text-xl font-bold mb-4">Add a New Product</h2>
           <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-3">
             <input className="border border-gray-300 p-3 rounded-lg flex-1 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Product title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
             <input className="border border-gray-300 p-3 rounded-lg w-full sm:w-32 focus:outline-none focus:ring-2 focus:ring-green-500" type="number" placeholder="Price" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
-            <button className="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-3 rounded-lg disabled:opacity-50 transition" disabled={saving}>
-              {saving ? "Saving..." : "Add product"}
+            <button className="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-3 rounded-lg disabled:opacity-50 transition" disabled={saving || createMutation.isPending}>
+              {saving || createMutation.isPending ? "Saving..." : "Add product"}
             </button>
           </form>
+          {createMutation.isError && <p className="text-red-500 mt-2">{createMutation.error.message}</p>}
         </div>
 
         {category && (
@@ -250,7 +219,6 @@ function PageProducts() {
           </div>
         )}
 
-        {/* 3. Empty State */}
         {products && products.length === 0 ? (
           <EmptyState 
             title="No products found" 
@@ -299,14 +267,22 @@ function PageProducts() {
 }
 
 /* ============================================================
-   DETAILS PAGE — with Skeletons and ErrorBoundary Reviews Widget
+   DETAILS PAGE — Now using React Query + Dependent Query
    ============================================================ */
 function PageDetails() {
   const { id } = useParams()
-  const { status, data, error } = useProduct(id)
+  // 1. React Query replaces the old useProduct hook
+  const { data, isPending, isError, error, refetch } = useProductQuery(id)
 
-  if (status === "loading") return <ProductDetailsSkeleton />
-  if (status === "error") return <div className="p-8"><ErrorState error={error} onRetry={() => window.location.reload()} /></div>
+  // 2. Dependent Query: only runs when we have the product's category
+  const { data: relatedProducts, isPending: isRelatedPending } = useProductsQuery({
+    category: data?.category,
+    limit: 4,
+    skip: 0,
+  })
+
+  if (isPending) return <ProductDetailsSkeleton />
+  if (isError) return <div className="p-8"><ErrorState error={error} onRetry={refetch} /></div>
 
   const imageUrl = data.thumbnail || (data.images && data.images[0])
 
@@ -329,14 +305,26 @@ function PageDetails() {
         </div>
       </div>
 
-      {/* Error Boundary for the Widget */}
-      <ErrorBoundary
-        fallbackRender={({ error, resetErrorBoundary }) => (
-          <div className="mt-12 border-t pt-8">
-            <ErrorState error={error} onRetry={resetErrorBoundary} title="This section couldn't be displayed" />
+      {/* 3. Dependent Query UI */}
+      <div className="mt-16">
+        <h2 className="text-2xl font-bold mb-4">More from {data.category}</h2>
+        {isRelatedPending ? (
+          <div className="animate-pulse flex gap-4"><div className="h-32 w-1/4 bg-gray-200 rounded"></div><div className="h-32 w-1/4 bg-gray-200 rounded"></div></div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {relatedProducts?.products?.map(p => (
+               <Link key={p.id} to={`/products/${p.id}`} className="bg-white p-2 rounded shadow-sm hover:shadow-md border">
+                 <img src={p.thumbnail} alt={p.title} className="h-24 w-full object-contain mb-2" />
+                 <p className="text-sm font-bold truncate">{p.title}</p>
+               </Link>
+            ))}
           </div>
         )}
-      >
+      </div>
+
+      <ErrorBoundary fallbackRender={({ error, resetErrorBoundary }) => (
+        <div className="mt-12 border-t pt-8"><ErrorState error={error} onRetry={resetErrorBoundary} title="This section couldn't be displayed" /></div>
+      )}>
         <ReviewsWidget />
       </ErrorBoundary>
     </div>
@@ -344,7 +332,7 @@ function PageDetails() {
 }
 
 /* ============================================================
-   CATEGORIES PAGE
+   CATEGORIES PAGE (Unchanged from Day 2)
    ============================================================ */
 function PageCategories() {
   const [query, setQuery] = useState("")
@@ -397,7 +385,6 @@ export default function App() {
         <Link to="/categories" className="hover:text-green-600 transition">Categories</Link>
       </nav>
       
-      {/* App-level Error Boundary */}
       <ErrorBoundary
         fallbackRender={({ error, resetErrorBoundary }) => (
           <div className="min-h-[50vh] flex items-center justify-center p-4">
